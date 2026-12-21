@@ -2,6 +2,7 @@
 #pragma GCC diagnostic ignored "-Weffc++"
 #pragma GCC diagnostic ignored "-Wunused-local-typedefs"
 #include "createqtprojectzipfilepath.h"
+#include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/split.hpp>
 
 #include <QDir>
@@ -9,6 +10,18 @@
 
 #include "fileio.h"
 #pragma GCC diagnostic pop
+
+namespace {
+
+///Split a path into its folders and filename
+std::vector<std::string> SplitPath(const std::string& filename)
+{
+  std::vector<std::string> v;
+  boost::algorithm::split(v, filename, boost::algorithm::is_any_of(ribi::fileio::FileIo().GetPathSeperator()), boost::algorithm::token_compress_on);
+  return v;
+}
+
+} //~namespace
 
 ribi::CreateQtProjectZipFile::Path::Path(const std::string& s)
   : m_filename(ExtractFilename(s)),
@@ -28,22 +41,15 @@ ribi::CreateQtProjectZipFile::Path::Path(const std::string& main_folder,const st
 
 std::string ribi::CreateQtProjectZipFile::Path::ExtractFilename(const std::string& filename)
 {
-  const char seperator = fileio::FileIo().GetPathSeperator()[0];
-  std::vector<std::string> v;
-  boost::algorithm::split(v,filename,
-    std::bind2nd(std::equal_to<char>(),seperator),
-    boost::algorithm::token_compress_on);
-  if (v.size() >= 1) return v[ v.size() - 1];
-  else return std::string();
+  const std::vector<std::string> v = SplitPath(filename);
+  //Splitting always results in at least one element
+  assert(!v.empty());
+  return v.back();
 }
 
 std::string ribi::CreateQtProjectZipFile::Path::ExtractMainFolder(const std::string& filename)
 {
-  const char seperator = fileio::FileIo().GetPathSeperator()[0];
-  std::vector<std::string> v;
-  boost::algorithm::split(v,filename,
-    std::bind2nd(std::equal_to<char>(),seperator),
-    boost::algorithm::token_compress_on);
+  const std::vector<std::string> v = SplitPath(filename);
   std::string t = (v.size() >= 3 ? v[ v.size() - 3] : std::string());
   assert(t!="r");
   if (t=="..") t = std::string();
@@ -53,11 +59,7 @@ std::string ribi::CreateQtProjectZipFile::Path::ExtractMainFolder(const std::str
 
 std::string ribi::CreateQtProjectZipFile::Path::ExtractSubFolder(const std::string& filename)
 {
-  const char seperator = fileio::FileIo().GetPathSeperator()[0];
-  std::vector<std::string> v;
-  boost::algorithm::split(v,filename,
-    std::bind2nd(std::equal_to<char>(),seperator),
-    boost::algorithm::token_compress_on);
+  const std::vector<std::string> v = SplitPath(filename);
   std::string t = (v.size() >= 2 ? v[ v.size() - 2] : std::string());
   assert(t!="r");
   if (t=="..") t = std::string();
